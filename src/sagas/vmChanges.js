@@ -5,6 +5,7 @@ import Api from '_/ovirtapi'
 import * as A from '_/actions'
 import * as C from '_/constants'
 import { arrayMatch } from '_/utils'
+import { isTemplateVmIndependent } from '_/helpers'
 
 import { callExternalAction, delay, delayInMsSteps } from './utils'
 import { addVmNic, fetchAndPutSingleVm } from './index'
@@ -189,7 +190,9 @@ function* composeProvisionSourceTemplate ({ vm, basic, disks }) {
    *
    * (1) - The 'storage allocation' maps to the behavior of the resource allocation tab
    *       on webadmin's create new vm from a template modal and has the values of 'thin'
-   *       or 'clone'.  This value is not editable or visible to the user in this app.
+   *       or 'clone'.  This value is not editable by the user in this app.  It is shown
+   *       after the template name, as '(Thin/Dependent)' or '(Clone/Independent)', on
+   *       the create VM wizard's review step and on the VM details page.
    *         Thin:  The VM's disk will be create as qcow/sparse and will operate as an
    *                overlay on top of the existing template disk's image.  This is only
    *                available if all of the VM's disks can be created in the same
@@ -215,11 +218,9 @@ function* composeProvisionSourceTemplate ({ vm, basic, disks }) {
     }))
 
   const vmIsDesktop = basic.optimizedFor === 'desktop'
-  const storageAllocation =
-    vmIsDesktop &&
-    disksFromTemplate.every(({ disk, templateDisk }) => disk.storageDomainId === templateDisk.get('storageDomainId'))
-      ? 'thin'
-      : 'clone'
+  const storageAllocation = isTemplateVmIndependent({ optimizedFor: basic.optimizedFor, disks, template })
+    ? 'clone'
+    : 'thin'
 
   const diskChanges = disksFromTemplate.map(({ disk, templateDisk }) => {
     const changes = {}

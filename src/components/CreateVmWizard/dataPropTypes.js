@@ -9,7 +9,6 @@ export const BASIC_DATA_SHAPE = {
   provisionSource: PropTypes.oneOf(['iso', 'template']),
   isoImage: PropTypes.string,
   templateId: PropTypes.string,
-  templateClone: PropTypes.bool,
 
   operatingSystemId: PropTypes.string,
   tpmEnabled: PropTypes.bool,

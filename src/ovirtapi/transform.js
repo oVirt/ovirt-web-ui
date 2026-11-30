@@ -149,6 +149,9 @@ const VM = {
       template: {
         id: vm.template ? vm.template.id : undefined,
       },
+      originalTemplate: {
+        id: vm.original_template ? vm.original_template.id : undefined,
+      },
       cluster: {
         id: vm.cluster ? vm.cluster.id : undefined,
       },

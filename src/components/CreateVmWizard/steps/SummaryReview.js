@@ -1,11 +1,10 @@
 import React, { useContext, useState } from 'react'
 import PropTypes from 'prop-types'
 import { connect } from 'react-redux'
-import { Label } from '@patternfly/react-core'
 import { EyeIcon, EyeSlashIcon, InfoCircleIcon } from '@patternfly/react-icons'
 
 import { MsgContext, enumMsg, withMsg } from '_/intl'
-import { templateNameRenderer, userFormatOfBytes } from '_/helpers'
+import { isTemplateVmIndependent, templateNameRenderer, userFormatOfBytes } from '_/helpers'
 import { Grid, Row, Col } from '_/components/Grid'
 import { Tooltip } from '_/components/tooltips'
 import { sortNicsDisks } from '_/components/utils'
@@ -60,7 +59,7 @@ Item.propTypes = {
   children: PropTypes.oneOfType([PropTypes.node, PropTypes.string]),
 }
 
-const ReviewBasic = ({ id, dataCenters, clusters, isos, templates, operatingSystems, basic }) => {
+const ReviewBasic = ({ id, dataCenters, clusters, isos, templates, operatingSystems, basic, templateProvisioning }) => {
   const { msg } = useContext(MsgContext)
   const vmOS = operatingSystems.get(basic.operatingSystemId)
 
@@ -81,10 +80,7 @@ const ReviewBasic = ({ id, dataCenters, clusters, isos, templates, operatingSyst
         <>
           <Item id={`${id}-provision-source`} label={msg.provisionSource()}>{msg.createVmWizardSourceTemplate()}</Item>
           <Item id={`${id}-template`} label={msg.template()}>
-            { templateNameRenderer(templates.get(basic.templateId)) }
-            { basic.templateClone &&
-              <Label id={`${id}-template-clone`} color="blue">clone</Label>
-            }
+            { templateNameRenderer(templates.get(basic.templateId), { provisioning: templateProvisioning, msg }) }
           </Item>
         </>
       )}
@@ -131,6 +127,7 @@ ReviewBasic.propTypes = {
   templates: PropTypes.object,
   operatingSystems: PropTypes.object,
   basic: PropTypes.shape(BASIC_DATA_SHAPE).isRequired,
+  templateProvisioning: PropTypes.oneOf(['thin', 'clone']),
 }
 
 const ReviewNetworking = ({ id, vnicProfiles, network }) => {
@@ -295,6 +292,7 @@ const SummaryReview = ({
   basic,
   vnicProfiles,
   storageDomains,
+  blankTemplateId,
   msg,
 }) => {
   const { locale } = useContext(MsgContext)
@@ -302,6 +300,14 @@ const SummaryReview = ({
 
   const disksList = sortNicsDisks([...storage], locale) // Sort the template based ones first, then by name
   const nicsList = sortNicsDisks([...network], locale)
+
+  // Same choice as the create VM saga makes, so the review shows what will be sent
+  const template = basic.provisionSource === 'template' && basic.templateId !== blankTemplateId
+    ? templates.get(basic.templateId)
+    : undefined
+  const templateProvisioning = template
+    ? (isTemplateVmIndependent({ optimizedFor: basic.optimizedFor, disks: storage, template }) ? 'clone' : 'thin')
+    : undefined
 
   return (
     <div className={style['review-content']}>
@@ -324,6 +330,7 @@ const SummaryReview = ({
               operatingSystems={operatingSystems}
               isos={isoFiles}
               basic={basic}
+              templateProvisioning={templateProvisioning}
             />
             <ReviewNetworking
               id={`${id}-network`}
@@ -362,6 +369,7 @@ SummaryReview.propTypes = {
   storageDomains: PropTypes.object,
   templates: PropTypes.object,
   vnicProfiles: PropTypes.object,
+  blankTemplateId: PropTypes.string,
 
   msg: PropTypes.object.isRequired,
 }
@@ -382,5 +390,6 @@ export default connect(
     storageDomains: state.storageDomains,
     templates: state.templates,
     vnicProfiles: state.vnicProfiles,
+    blankTemplateId: state.config.get('blankTemplateId'),
   })
 )(withMsg(SummaryReview))

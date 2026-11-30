@@ -481,6 +481,8 @@
     "takeVm": "Take a Virtual Machine",
     "template": "Template",
     "templateDefined": "Template Defined",
+    "templateWithCloneProvisioning": "{templateName} (Clone/Independent)",
+    "templateWithThinProvisioning": "{templateName} (Thin/Dependent)",
     "timezone": "Timezone",
     "thisOperationCantBeUndone": "This operation cannot be undone.",
     "threadsPerCores": "Threads per Core",
