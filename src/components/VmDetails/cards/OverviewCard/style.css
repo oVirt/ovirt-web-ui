@@ -42,6 +42,11 @@
   padding-left: 15px;
 }
 
+.vm-stop-reason {
+  color: rgba(0, 0, 0, 0.65);
+  overflow-wrap: anywhere;
+}
+
 .vm-margin-top25 {
   margin-top: 25px;
 }

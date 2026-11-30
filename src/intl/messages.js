@@ -797,6 +797,10 @@ export const messages: { [messageId: string]: MessageType } = {
   vmMemory: 'VM Memory',
   vmPortal: 'VM Portal',
   vmPoolSnapshotRestoreUnavailable: 'This VM is from a pool, so this action is unavailable.',
+  vmShutdownReason: {
+    message: 'Shutdown reason: {reason}',
+    description: 'Displayed only on the VM details page (not in the VM list), under the status of a VM that is powering down or down. {reason} is the free text given by whoever shut the VM down',
+  },
   vmStatusIconTooltipUp: 'The VM is running.',
   vmStatusIconTooltipPoweringUp: 'The VM is powering up.',
   vmStatusIconTooltipDown: 'The VM is down.',

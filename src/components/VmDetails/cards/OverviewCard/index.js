@@ -7,6 +7,7 @@ import { getOsHumanName, getVmIcon, isVmNameValid, isHostNameValid } from '_/com
 import { enumMsg, withMsg } from '_/intl'
 import { generateUnique, buildMessageFromRecord } from '_/helpers'
 import { formatUptimeDuration } from '_/utils'
+import { hasStopReason } from '_/vm-status'
 import { editVm } from '_/actions'
 
 import {
@@ -204,6 +205,9 @@ class OverviewCard extends React.Component {
       ? formatUptimeDuration({ start: vm.get('startTime') })
       : formatUptimeDuration({ interval: elapsedUptime * 1000 })
 
+    // the reason is optionally given by whoever shuts the VM down (e.g. in Admin Portal)
+    const stopReason = hasStopReason(vm.get('status')) ? vm.get('stopReason') : undefined
+
     const icon = getVmIcon(icons, operatingSystems, vm)
     const idPrefix = 'vmdetail-overview'
 
@@ -286,6 +290,10 @@ class OverviewCard extends React.Component {
 
                     { uptime &&
                       <div className={style['vm-uptime']} id={`${idPrefix}-uptime`}>{msg.uptimeDuration({ uptime })}</div>
+                    }
+
+                    { stopReason &&
+                      <div className={style['vm-stop-reason']} id={`${idPrefix}-stop-reason`}>{msg.vmShutdownReason({ reason: stopReason })}</div>
                     }
                   </div>
 

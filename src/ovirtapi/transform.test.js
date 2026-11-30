@@ -1,6 +1,6 @@
 /* eslint-env jest */
 
-import { VmStatistics } from './transform'
+import { VM, VmStatistics } from './transform'
 
 /*
  * test.each data table:
@@ -520,4 +520,18 @@ describe('Test transform.js VmStatistics.toInternal()', () => {
       expect(result).toMatchObject(expectedTransformPart)
     }
   )
+})
+
+describe('Test transform.js VM.toInternal()', () => {
+  const apiVm = { id: '#vm', name: 'vm', status: 'down', sso: {} }
+
+  it('maps stop_reason to stopReason', () => {
+    const vm = VM.toInternal({ vm: { ...apiVm, stop_reason: 'Scheduled maintenance' } })
+    expect(vm.stopReason).toEqual('Scheduled maintenance')
+  })
+
+  it('leaves stopReason undefined when the VM has no stop_reason', () => {
+    const vm = VM.toInternal({ vm: apiVm })
+    expect(vm.stopReason).toBeUndefined()
+  })
 })

@@ -552,6 +552,7 @@
     "vmMemory": "VM Memory",
     "vmPortal": "VM Portal",
     "vmPoolSnapshotRestoreUnavailable": "This VM is from a pool, so this action is unavailable.",
+    "vmShutdownReason": "Shutdown reason: {reason}",
     "vmStatusIconTooltipUp": "The VM is running.",
     "vmStatusIconTooltipPoweringUp": "The VM is powering up.",
     "vmStatusIconTooltipDown": "The VM is down.",
