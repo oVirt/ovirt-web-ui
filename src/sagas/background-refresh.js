@@ -112,7 +112,21 @@ const pagesRefreshers = {
   [C.DETAIL_PAGE_TYPE]: refreshDetailPage,
   [C.CREATE_PAGE_TYPE]: refreshCreatePage,
   [C.CONSOLE_PAGE_TYPE]: refreshConsolePage,
-  [C.SETTINGS_PAGE_TYPE]: loadUserOptions,
+  [C.SETTINGS_PAGE_TYPE]: refreshSettingsPage,
+}
+
+/**
+ * Load the user options only when navigating to the settings page.
+ *
+ * The settings page detects unsaved edits by comparing its draft values with the options
+ * in the store.  Reloading the options on a manual or scheduled refresh while the page is
+ * open makes an option changed elsewhere (another browser, REST) look like an unsaved
+ * user edit: 'Save' becomes enabled and leaving the page asks to discard changes.
+ */
+export function* refreshSettingsPage ({ pageRouterRefresh }) {
+  if (pageRouterRefresh) {
+    yield call(loadUserOptions)
+  }
 }
 
 function* refreshListPage () {
