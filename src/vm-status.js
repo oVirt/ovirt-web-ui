@@ -34,6 +34,10 @@ export function canDeleteDisk (state) {
   return ['down'].includes(state)
 }
 
+export function hasStopReason (state) {
+  return ['powering_down', 'down'].includes(state)
+}
+
 export function canExternalService (state, fqdn) {
   return fqdn ? canRestart(state) : false
 }

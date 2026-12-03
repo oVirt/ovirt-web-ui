@@ -125,6 +125,7 @@ const VM = {
       id: vm.id,
       status: vm.status ? vm.status.toLowerCase() : undefined,
       statusDetail: vm.status_detail,
+      stopReason: vm.stop_reason,
       type: vm.type,
       nextRunExists: convertBool(vm.next_run_configuration_exists),
       lastMessage: '',
