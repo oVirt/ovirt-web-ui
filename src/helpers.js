@@ -190,14 +190,61 @@ export function isWindows (name) {
   return name.toLowerCase().indexOf('windows') > -1
 }
 
-export function templateNameRenderer (template) {
+/**
+ * Render the name of a template, with its version name if it has one.  If the
+ * __provisioning__ of a VM created from the template is given, it is added the same way
+ * Admin Portal shows it: `(Thin/Dependent)` or `(Clone/Independent)`.
+ *
+ * @param template Template to render the name of
+ * @param provisioning 'thin', 'clone' or undefined (see getVmTemplateProvisioning())
+ * @param msg Translated messages, required when __provisioning__ is given
+ */
+export function templateNameRenderer (template, { provisioning, msg } = {}) {
   const version = template.get('version')
   const versionName = version.get('name')
   const templateName = template.get('name')
 
-  return versionName
+  const name = versionName
     ? (`${templateName} (${versionName})`)
     : templateName
+
+  if (provisioning === 'thin') {
+    return msg.templateWithThinProvisioning({ templateName: name })
+  }
+  if (provisioning === 'clone') {
+    return msg.templateWithCloneProvisioning({ templateName: name })
+  }
+  return name
+}
+
+/**
+ * Which template a VM was created from, and if its disks are thin provisioned on top
+ * of the template's disks or cloned from them.
+ *
+ * When the engine clones a VM from a template, it sets the VM's template to Blank and
+ * keeps the template it was created from as the VM's original template.  This follows
+ * ovirt-engine's VmTemplateNameRenderer used by Admin Portal.
+ *
+ * @returns `{ templateId, provisioning }` where __templateId__ is the template to show
+ *          and __provisioning__ is 'thin', 'clone' or undefined (Blank template)
+ */
+export function getVmTemplateProvisioning ({ templateId, originalTemplateId, blankTemplateId }) {
+  if (!originalTemplateId) {
+    // the engine did not record the original template (VMs created before oVirt 3.4)
+    return {
+      templateId,
+      provisioning: templateId && templateId !== blankTemplateId ? 'thin' : undefined,
+    }
+  }
+
+  if (originalTemplateId === blankTemplateId) {
+    return { templateId: originalTemplateId, provisioning: undefined }
+  }
+
+  return {
+    templateId: originalTemplateId,
+    provisioning: templateId === blankTemplateId ? 'clone' : 'thin',
+  }
 }
 
 export function hrefWithoutHistory (handler) {
@@ -344,3 +391,28 @@ export const UEFI_BIOS = 'q35_ovmf'
 export const isUefiBios = (biosType) => biosType === UEFI_BIOS || biosType === 'q35_secure_boot'
 export const forceUefiBios = ({ operatingSystemId, operatingSystems, clusters, clusterId }) =>
   isTpmRequired(operatingSystemId, operatingSystems) && !isUefiBios(clusters?.getIn([clusterId, 'biosType'])) ? UEFI_BIOS : undefined
+
+/**
+ * Will a VM created from a template be independent of the template?
+ *
+ * The VM's disks can be thin provisioned on top of the template's disks only if the VM is
+ * optimized for 'desktop' and every template defined disk stays in the storage domain of
+ * its template disk.  In all other cases the template's disks are cloned, the VM create
+ * is sent with `clone=true`, and the VM no longer depends on the template.
+ *
+ * See: http://ovirt.github.io/ovirt-engine-api-model/master/#services/vms/methods/add
+ *
+ * @param optimizedFor The optimizedFor/type selected for the VM being created
+ * @param disks Disks of the VM being created, as tracked by the create VM wizard
+ * @param template Template the VM is being created from
+ */
+export function isTemplateVmIndependent ({ optimizedFor, disks, template }) {
+  const templateDisks = template.get('disks')
+  const disksStayInTemplateStorageDomains = disks
+    .filter(disk => disk.isFromTemplate)
+    .every(disk =>
+      disk.storageDomainId === templateDisks.find(tdisk => tdisk.get('id') === disk.id)?.get('storageDomainId')
+    )
+
+  return !(optimizedFor === 'desktop' && disksStayInTemplateStorageDomains)
+}

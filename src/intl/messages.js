@@ -690,6 +690,14 @@ export const messages: { [messageId: string]: MessageType } = {
   takeVm: 'Take a Virtual Machine',
   template: 'Template',
   templateDefined: 'Template Defined',
+  templateWithCloneProvisioning: {
+    message: '{templateName} (Clone/Independent)',
+    description: 'Name of the template a VM was created from, when the VM disks are full copies of the template disks, so the VM does not depend on the template. Same as "vmTemplateWithCloneProvisioning" in Admin Portal',
+  },
+  templateWithThinProvisioning: {
+    message: '{templateName} (Thin/Dependent)',
+    description: 'Name of the template a VM was created from, when the VM disks are thin provisioned on top of the template disks, so the VM depends on the template. Same as "vmTemplateWithThinProvisioning" in Admin Portal',
+  },
   timezone: 'Timezone',
   thisOperationCantBeUndone: 'This operation cannot be undone.',
   threadsPerCores: 'Threads per Core',

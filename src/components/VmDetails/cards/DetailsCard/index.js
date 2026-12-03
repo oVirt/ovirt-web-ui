@@ -11,6 +11,7 @@ import {
   getClusterArchitecture,
   getDefaultOSByArchitecture,
   isWindows,
+  getVmTemplateProvisioning,
   templateNameRenderer,
   userFormatOfBytes,
   buildMessageFromRecord,
@@ -689,7 +690,7 @@ class DetailsCard extends React.Component {
   }
 
   render () {
-    const { hosts, clusters, dataCenters, templates, operatingSystems, vms, isAdmin, msg } = this.props
+    const { hosts, clusters, dataCenters, templates, operatingSystems, vms, isAdmin, blankTemplateId, msg } = this.props
     const { vm, isEditing, correlatedMessages, clusterList, isoList } = this.state
 
     const idPrefix = 'vmdetail-details'
@@ -730,9 +731,20 @@ class DetailsCard extends React.Component {
     const dataCenterId = (clusters && clusters.getIn([clusterId, 'dataCenterId']))
     const dataCenterName = dataCenters?.[dataCenterId]?.name ?? msg.notAvailable()
 
-    // Template
-    const templateId = vm.getIn(['template', 'id'])
-    const templateName = (templates && templateNameRenderer(templates.get(templateId))) || msg.notAvailable()
+    // Template, with "(Thin/Dependent)" or "(Clone/Independent)" like in Admin Portal
+    const vmTemplateId = vm.getIn(['template', 'id'])
+    const { templateId, provisioning } = getVmTemplateProvisioning({
+      templateId: vmTemplateId,
+      originalTemplateId: vm.getIn(['originalTemplate', 'id']),
+      blankTemplateId,
+    })
+    const template = templates?.get(templateId)
+    const vmTemplate = templates?.get(vmTemplateId)
+    const templateName =
+      (template && templateNameRenderer(template, { provisioning, msg })) ||
+      // the user can't see the template the VM was created from, show the VM's template as before
+      (vmTemplate && templateNameRenderer(vmTemplate)) ||
+      msg.notAvailable()
 
     // CD
     const canChangeCd = vm.get('canUserChangeCd') && vmCanChangeCd(status)
@@ -1169,6 +1181,7 @@ DetailsCard.propTypes = {
   clusters: PropTypes.object.isRequired,
   dataCenters: PropTypes.object.isRequired,
   templates: PropTypes.object.isRequired,
+  blankTemplateId: PropTypes.string,
   storageDomains: PropTypes.object.isRequired,
   userMessages: PropTypes.object.isRequired,
   operatingSystems: PropTypes.object.isRequired,
@@ -1189,6 +1202,7 @@ const DetailsCardConnected = connect(
     clusters: state.clusters,
     dataCenters: state.dataCenters,
     templates: state.templates,
+    blankTemplateId: state.config.get('blankTemplateId'),
     storageDomains: state.storageDomains,
     userMessages: state.userMessages,
     operatingSystems: state.operatingSystems,
