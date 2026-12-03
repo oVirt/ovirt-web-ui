@@ -137,7 +137,8 @@ export const messages: { [messageId: string]: MessageType } = {
   createVmNetEditActions: 'NIC Actions',
   createVmNetEmptyInfo: 'No NICs have been defined for this VM.',
   createVmNetEmptyTitle: 'No NICs Defined',
-  createVmNetNoEditHelpMessage: 'This NIC is defined by your selected template and cannot be edited or deleted at creation.',
+  createVmNetTemplateNicChanged: 'Changed',
+  createVmNetTemplateNicChangedHelp: 'This NIC is defined by your selected template. Your changes are applied after the VM is created.',
   createVmNetTableHeaderNicName: 'NIC Name',
   createVmNetTableHeaderType: 'Device Type',
   createVmNetTableHeaderVnicProfile: 'vNic Profile',
@@ -709,6 +710,7 @@ export const messages: { [messageId: string]: MessageType } = {
   troubleWithFindingPage: 'We\'re having trouble finding that page.',
   typeOfWorkloadVmConfigurationIsOptimizedFor: 'Type of workload the virtual machine configuration is optimized for.',
   uiRefresh: 'UI refresh',
+  undo: 'Undo',
   uniqueNameOfTheVirtualMachine: 'Unique name of the virtual machine.',
   unknown: {
     message: 'unknown',

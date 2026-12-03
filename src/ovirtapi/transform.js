@@ -923,12 +923,8 @@ const Nic = {
       plugged: toApiBoolean(nic.plugged),
       linked: toApiBoolean(nic.linked),
       interface: nic.interface,
-      vnic_profile: undefined,
-    }
-    if (nic.vnicProfile.id) {
-      res.vnic_profile = {
-        id: nic.vnicProfile.id,
-      }
+      // an empty object (instead of leaving it out) clears the profile on update
+      vnic_profile: nic.vnicProfile.id ? { id: nic.vnicProfile.id } : {},
     }
     return res
   },

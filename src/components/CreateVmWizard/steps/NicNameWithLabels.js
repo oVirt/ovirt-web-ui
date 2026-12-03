@@ -11,7 +11,7 @@ import {
 
 import style from './style.css'
 
-const NicNameWithLabels = ({ id, name, isFromTemplate }) => {
+const NicNameWithLabels = ({ id, name, isFromTemplate, isChanged }) => {
   const { msg } = useContext(MsgContext)
   return (
     <>
@@ -23,6 +23,13 @@ const NicNameWithLabels = ({ id, name, isFromTemplate }) => {
           </Label>
         </Tooltip>
       )}
+      { isChanged && (
+        <Tooltip id={`${id}-template-changed-badge`} tooltip={msg.createVmNetTemplateNicChangedHelp()}>
+          <Label id={`${id}-changed`} color='orange' className={style['nic-label']}>
+            {msg.createVmNetTemplateNicChanged()}
+          </Label>
+        </Tooltip>
+      )}
     </>
   )
 }
@@ -30,6 +37,7 @@ NicNameWithLabels.propTypes = {
   id: PropTypes.string,
   name: PropTypes.string,
   isFromTemplate: PropTypes.bool,
+  isChanged: PropTypes.bool,
 }
 
 export default NicNameWithLabels

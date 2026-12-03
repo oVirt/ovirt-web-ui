@@ -43,6 +43,7 @@ import {
   PencilAltIcon,
   TimesIcon,
   TrashIcon,
+  UndoIcon,
 } from '@patternfly/react-icons/dist/esm/icons'
 
 import style from './style.css'
@@ -50,9 +51,15 @@ import { EMPTY_VNIC_PROFILE_ID } from '_/constants'
 
 import NicNameWithLabels from './NicNameWithLabels'
 import SelectBox from '_/components/SelectBox'
-import { InfoTooltip } from '_/components/tooltips'
 
 const NIC_INTERFACE_DEFAULT = 'virtio'
+
+const isChangedFromTemplate = ({ original }, { name, vnicProfileId, deviceType }) =>
+  !!original && (
+    original.name !== name ||
+    original.vnicProfileId !== vnicProfileId ||
+    original.deviceType !== deviceType
+  )
 
 const Networking = ({
   msg,
@@ -75,6 +82,9 @@ const Networking = ({
   const translateDevice = (deviceType) => deviceType ? enumMsg('NicInterface', deviceType, msg) : ''
 
   const nicList = sortNicsDisks([...nics], locale)
+  // template NICs marked for removal stay in the list (so they can be restored)
+  // but don't count for name suggestions or uniqueness
+  const activeNics = nics.filter(({ isRemoved }) => !isRemoved)
 
   const editInProgress = nics.find(({ underConstruction }) => underConstruction)
   const onCreateNic = () => {
@@ -84,7 +94,7 @@ const Networking = ({
         id: generateUnique('NEW_'),
         name: '',
         underConstruction: {
-          name: suggestNicName(nics),
+          name: suggestNicName(activeNics),
           deviceType: NIC_INTERFACE_DEFAULT,
           vnicProfileId: EMPTY_VNIC_PROFILE_ID,
         },
@@ -131,12 +141,14 @@ const Networking = ({
               </Thead>
               <Tbody>
                 {nicList.map(({ id, underConstruction, ...rest }) => {
-                  const { name, vnicProfileId, deviceType, isFromTemplate } = underConstruction ?? rest
-                  const isValid = isNicNameUnique(nicList, { name, id }) && isNicNameValid(name)
+                  const { name, vnicProfileId, deviceType } = underConstruction ?? rest
+                  const { isFromTemplate, isChanged, isRemoved } = rest
+                  const isValid = isNicNameUnique(activeNics, { name, id }) && isNicNameValid(name)
+                  const removedClass = isRemoved ? style['nic-removed'] : undefined
                   return (
                     <Tr key={id}>
-                      <Td dataLabel={columnNames.nicName}>
-                        {!underConstruction && <NicNameWithLabels {...{ id, name, isFromTemplate }} />}
+                      <Td dataLabel={columnNames.nicName} className={removedClass}>
+                        {!underConstruction && <NicNameWithLabels {...{ id, name, isFromTemplate, isChanged }} />}
                         {underConstruction && (
                           <>
                             <TextInput
@@ -166,7 +178,7 @@ const Networking = ({
                           </>
                         )}
                       </Td>
-                      <Td dataLabel={columnNames.vnicProfile}>
+                      <Td dataLabel={columnNames.vnicProfile} className={removedClass}>
                         {!underConstruction && translateVnic(vnicProfileId)}
                         {underConstruction && (
                           <SelectBox
@@ -187,7 +199,7 @@ const Networking = ({
                           />
                         )}
                       </Td>
-                      <Td dataLabel={columnNames.deviceType}>
+                      <Td dataLabel={columnNames.deviceType} className={removedClass}>
                         {!underConstruction && translateDevice(deviceType)}
                         {underConstruction && (
                           <SelectBox
@@ -210,7 +222,7 @@ const Networking = ({
                       </Td>
                       <Td modifier='fitContent'>
                         {[
-                          !underConstruction && !isFromTemplate && {
+                          !underConstruction && !isRemoved && {
                             ariaLabel: msg.edit(),
                             id: `${id}-edit`,
                             icon: (<PencilAltIcon/>),
@@ -239,6 +251,7 @@ const Networking = ({
                                 name,
                                 deviceType,
                                 vnicProfileId,
+                                isChanged: isChangedFromTemplate(rest, { name, deviceType, vnicProfileId }),
                                 underConstruction: undefined,
                               },
                             }),
@@ -256,12 +269,24 @@ const Networking = ({
                               },
                             }),
                           },
-                          !underConstruction && !isFromTemplate && {
+                          !underConstruction && !isRemoved && {
                             ariaLabel: msg.delete(),
                             id: `${id}-delete`,
                             icon: (<TrashIcon/>),
                             isDisabled: editInProgress,
-                            onClick: () => onUpdate({ remove: id }),
+                            // template NICs exist on the new VM as soon as it is created, so
+                            // keep them in the list and delete them after the VM is created
+                            onClick: () => onUpdate(isFromTemplate
+                              ? { update: { id, isRemoved: true } }
+                              : { remove: id }
+                            ),
+                          },
+                          isRemoved && {
+                            ariaLabel: msg.undo(),
+                            id: `${id}-undo`,
+                            icon: (<UndoIcon/>),
+                            isDisabled: editInProgress || !isNicNameUnique(activeNics, { name, id }),
+                            onClick: () => onUpdate({ update: { id, isRemoved: false } }),
                           },
                         ].filter(Boolean)
                           .map(({ ariaLabel, ...rest }) => (
@@ -273,7 +298,6 @@ const Networking = ({
                               />
                             </Tooltip>
                           ))}
-                        { isFromTemplate && <InfoTooltip id={`${id}-info-tooltip`} tooltip={msg.createVmNetNoEditHelpMessage()}/>}
                       </Td>
                     </Tr>
                   )

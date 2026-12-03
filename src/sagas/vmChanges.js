@@ -7,7 +7,7 @@ import * as C from '_/constants'
 import { arrayMatch } from '_/utils'
 
 import { callExternalAction, delay, delayInMsSteps } from './utils'
-import { addVmNic, fetchAndPutSingleVm } from './index'
+import { addVmNic, deleteVmNic, editVmNic, fetchAndPutSingleVm, fetchVmNics } from './index'
 import { createDiskForVm } from './disks'
 
 function* createMemoryPolicyFromCluster (clusterId, memorySize) {
@@ -99,6 +99,10 @@ function* composeAndCreateVm ({ payload: { basic, nics, disks }, meta: { correla
   // Wait for the VM image to be unlocked before adding NICs and Disks
   yield waitForVmToBeUnlocked(newVmId, vmRequiresClone)
 
+  // Apply changes to template defined NICs before adding new ones so a new NIC can
+  // reuse the name of a removed template NIC
+  yield applyTemplateNicChanges(newVmId, nics)
+
   // Assuming NICs cannot be added along with the VM create request, add them now
   yield all(nics.filter(nic => !nic.isFromTemplate).map(nic =>
     call(addVmNic, A.addVmNic({
@@ -123,6 +127,51 @@ function* composeAndCreateVm ({ payload: { basic, nics, disks }, meta: { correla
   // start on create, but after everything else is done...
   if (newVmId !== -1 && basic.startOnCreation) {
     yield put(A.startVm({ vmId: newVmId }))
+  }
+}
+
+/**
+ * The VM gets copies of the template's NICs when it is created. The copies have new
+ * ids but keep the template NIC names, so match them by the original name, then
+ * remove or edit the ones the user changed in the wizard.
+ *
+ * Run one call at a time: edits that swap names between NICs would otherwise race.
+ */
+function* applyTemplateNicChanges (vmId, nics) {
+  const changes = nics.filter(nic => nic.isFromTemplate && (nic.isRemoved || nic.isChanged))
+  if (changes.length === 0) {
+    return
+  }
+
+  const vmNics = yield call(fetchVmNics, { vmId })
+  const findVmNic = (nic) => vmNics?.find(vmNic => vmNic.name === nic.original.name)
+
+  for (const nic of changes.filter(nic => nic.isRemoved)) {
+    const vmNic = findVmNic(nic)
+    if (!vmNic) {
+      console.warn(`Template NIC "${nic.original.name}" not found on VM ${vmId}, it can't be removed`)
+      continue
+    }
+    yield call(deleteVmNic, A.deleteVmNic({ vmId, nicId: vmNic.id }))
+  }
+
+  for (const nic of changes.filter(nic => !nic.isRemoved)) {
+    const vmNic = findVmNic(nic)
+    if (!vmNic) {
+      console.warn(`Template NIC "${nic.original.name}" not found on VM ${vmId}, it can't be edited`)
+      continue
+    }
+    yield call(editVmNic, A.editVmNic({
+      vmId,
+      nic: {
+        id: vmNic.id,
+        name: nic.name,
+        plugged: vmNic.plugged,
+        linked: vmNic.linked,
+        vnicProfile: { id: nic.vnicProfileId },
+        interface: nic.deviceType,
+      },
+    }))
   }
 }
 

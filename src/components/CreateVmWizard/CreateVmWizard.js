@@ -275,7 +275,7 @@ class CreateVmWizard extends React.Component {
           <SummaryReview
             id='create-vm-wizard-review'
             basic={this.state.steps.basic}
-            network={this.state.steps.network.nics}
+            network={this.state.steps.network.nics.filter(nic => !nic.isRemoved)}
             storage={this.state.steps.storage.disks}
           />
         ),
@@ -388,13 +388,21 @@ class CreateVmWizard extends React.Component {
             nics: !template
               ? []
               : template.get('nics', List())
-                .map(nic => ({
-                  id: nic.get('id'),
-                  name: nic.get('name'),
-                  vnicProfileId: nic.getIn(['vnicProfile', 'id']) || EMPTY_VNIC_PROFILE_ID,
-                  deviceType: nic.get('interface'),
-                  isFromTemplate: true,
-                }))
+                .map(nic => {
+                  const templateNic = {
+                    name: nic.get('name'),
+                    vnicProfileId: nic.getIn(['vnicProfile', 'id']) || EMPTY_VNIC_PROFILE_ID,
+                    deviceType: nic.get('interface'),
+                  }
+                  return {
+                    id: nic.get('id'),
+                    ...templateNic,
+                    isFromTemplate: true,
+                    // values as defined by the template, used to detect changes and to
+                    // find the matching NIC on the new VM (matched by name)
+                    original: templateNic,
+                  }
+                })
                 .toJS(),
           }
         }
