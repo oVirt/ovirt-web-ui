@@ -148,6 +148,11 @@
   font-size: 75%;
 }
 
+.nic-removed {
+  text-decoration: line-through;
+  color: var(--pf-global--disabled-color--100);
+}
+
 table tbody tr td.kebab-menu-cell {
   padding: 2px 10px 1px;
 }

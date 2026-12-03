@@ -304,7 +304,7 @@ function* fetchVmCdRom ({ vmId, current = true }) {
   return cdromInternal
 }
 
-function* fetchVmNics ({ vmId }) {
+export function* fetchVmNics ({ vmId }) {
   const nics = yield callExternalAction(Api.getVmNic, { type: 'GET_VM_NICS', payload: { vmId } })
   if (nics && nics.nic) {
     const nicsInternal = nics.nic.map(nic => Transforms.Nic.toInternal({ nic }))
@@ -322,14 +322,14 @@ export function* addVmNic (action) {
   }
 }
 
-function* deleteVmNic (action) {
+export function* deleteVmNic (action) {
   yield callExternalAction(Api.deleteNicFromVm, action)
 
   const nicsInternal = yield fetchVmNics({ vmId: action.payload.vmId })
   yield put(setVmNics({ vmId: action.payload.vmId, nics: nicsInternal }))
 }
 
-function* editVmNic (action) {
+export function* editVmNic (action) {
   yield callExternalAction(Api.editNicInVm, action)
 
   const nicsInternal = yield fetchVmNics({ vmId: action.payload.vmId })

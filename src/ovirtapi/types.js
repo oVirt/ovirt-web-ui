@@ -210,7 +210,7 @@ export type ApiNicType = {
   linked?: ApiBooleanType,
   interface: NicInterfaceType,
   vnic_profile?: {
-    id: string | null | typeof undefined
+    id?: string | null | typeof undefined
   }
 }
 
